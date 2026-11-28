@@ -217,7 +217,10 @@ def _run_optimizer(config, history_log_path, console_log_path):
     re_sparkx_load = re.compile(r"^M8200\s+L\b")
     re_fan_speed = re.compile(r"^M106\s+(?:P0\s+)?S([0-9]*\.?[0-9]+)")
     re_x0_park = re.compile(r"^\s*G[01]\s+X0(?:\.0+)?\b")
+    re_hi_park = re.compile(r"^\s*G[01]\s+X260(?:\.0+)?\s+Y180(?:\.0+)?\b")
     re_k2_cfs_model = re.compile(r"^\s*;\s*printer_model\s*=\s*Creality\s+K2\b", re.IGNORECASE)
+    re_hi_cfs_model = re.compile(r"^\s*;\s*printer_model\s*=\s*Creality\s+Hi\b", re.IGNORECASE)
+    re_k1_cfs_model = re.compile(r"^\s*;\s*printer_model\s*=\s*Creality\s+K1.*CFS", re.IGNORECASE)
 
     re_purge = re.compile(r"^\s*PURGE_IN_TRASH")
     re_type = re.compile(r"^;\s*(?:TYPE|FEATURE|_EXTRUSION_ROLE):\s*(.+)", re.IGNORECASE)
@@ -241,6 +244,7 @@ def _run_optimizer(config, history_log_path, console_log_path):
 
     re_m82 = re.compile(r"^\s*M82\b")
     re_m83 = re.compile(r"^\s*M83\b")
+    re_g92 = re.compile(r"^\s*G92\b")
     
     total_lines = len(lines)
     line_extrusions = [0.0] * total_lines
@@ -330,14 +334,19 @@ def _run_optimizer(config, history_log_path, console_log_path):
             elif end_tag in line and active_blocks[start_tag] != -1:
                 unbreakable_ranges.append((active_blocks[start_tag], i))
                 active_blocks[start_tag] = -1
-        
+
         # Printer Detection
         if line.startswith("M620 S"):
             printer_mode = "bambu"
         elif line.startswith("M8200 "):
             printer_mode = "sparkx_i7"
-        elif printer_mode == "klipper" and re_k2_cfs_model.search(line):
-            printer_mode = "k2_cfs"
+        elif printer_mode == "klipper":
+            if re_k2_cfs_model.search(line):
+                printer_mode = "k2_cfs"
+            elif re_hi_cfs_model.search(line):
+                printer_mode = "creality_hi"
+            elif re_k1_cfs_model.search(line):
+                printer_mode = "k1_cfs"
 
         # Capture initial tool loaded in Start G-code before the first change
         if not first_tc_seen:
@@ -426,8 +435,8 @@ def _run_optimizer(config, history_log_path, console_log_path):
         elif re_m83.search(line):
             is_absolute_e = False
             
-        # G92 E0 Handling
-        if "G92" in line and "E" in line:
+        # G92 E0 Handling (anchored to ignore M5001 G92 E0 timelapse commands)
+        if re_g92.search(line) and "E" in line:
             m_e_reset = search_e_reset(line)
             reset_val = float(m_e_reset.group(1)) if m_e_reset else 0.0
             last_e = reset_val
@@ -462,7 +471,7 @@ def _run_optimizer(config, history_log_path, console_log_path):
 
     is_bambu_lab = (printer_mode == "bambu")
     is_sparkx_i7 = (printer_mode == "sparkx_i7")
-    is_k2_cfs = (printer_mode == "k2_cfs")
+    is_k2_cfs = printer_mode in ("k2_cfs", "creality_hi", "k1_cfs")
     is_native_gcode_tc = is_bambu_lab or is_sparkx_i7 or is_k2_cfs
     
     # IDENTIFYING BLOCKS AND TOOLS
@@ -505,9 +514,20 @@ def _run_optimizer(config, history_log_path, console_log_path):
                     else:
                         break
             elif no_tower_mode == "k2_cfs":
-                for back_k in range(i - 1, max(-1, i - 12), -1):
+                for back_k in range(i - 1, max(-1, i - 35), -1):
                     st_b = lines[back_k].strip()
-                    if st_b == "" or st_b.startswith((";", "M73", "M106", "G17", "G2 ", "G3 ")) or re_x0_park.match(st_b) or (st_b.startswith("G1 Z") and "E" not in st_b):
+                    is_spiral_or_travel = (
+                        st_b.startswith("G1 ")
+                        and "E" not in st_b
+                        and ("Z" in st_b or st_b.startswith("G1 F"))
+                    )
+                    if (
+                        st_b == ""
+                        or st_b.startswith((";", "M73", "M106", "G17", "G2 ", "G3 "))
+                        or re_x0_park.match(st_b)
+                        or re_hi_park.match(st_b)
+                        or is_spiral_or_travel
+                    ):
                         if st_b != "" and not st_b.startswith(";"):
                             origin = back_k
                     else:
@@ -687,9 +707,11 @@ def _run_optimizer(config, history_log_path, console_log_path):
         i += 1
 
     # EXACT TOWER CALCULATION
-    if is_k2_cfs:
+    if printer_mode == "k2_cfs":
         bed_max_xy = 350.0
-    elif is_sparkx_i7:
+    elif printer_mode == "k1_cfs":
+        bed_max_xy = 300.0
+    elif printer_mode in ("creality_hi", "sparkx_i7"):
         bed_max_xy = 260.0
     else:
         bed_max_xy = 256.0
@@ -1573,7 +1595,8 @@ def _run_optimizer(config, history_log_path, console_log_path):
         elif is_sparkx_i7:
             pre_cut_status = f"ENABLED (Native M8200 R, Max {MAX_PRE_CUT_RETRACT:.1f} mm)"
         elif is_k2_cfs:
-            pre_cut_status = f"ENABLED (SmartPurge_K2, Max {MAX_PRE_CUT_RETRACT:.1f} mm)"
+            cfg_name = "SmartPurge_K1_CFS" if printer_mode == "k1_cfs" else "SmartPurge_K2"
+            pre_cut_status = f"ENABLED ({cfg_name}, Max {MAX_PRE_CUT_RETRACT:.1f} mm)"
         else:
             pre_cut_status = f"ENABLED (Max {MAX_PRE_CUT_RETRACT:.1f} mm)"
     else:
