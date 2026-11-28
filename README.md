@@ -1,38 +1,39 @@
 <div align="center">
   <img src="assets/logo_chromasave.jpeg" width="800" alt="ChromaSave Logo">
 
-  ![Version](https://img.shields.io/badge/version-1.2.0-brightgreen.svg)
+  ![Version](https://img.shields.io/badge/version-1.2.1-brightgreen.svg)
   ![License](https://img.shields.io/badge/license-GNU%20AGPLv3-green.svg)
-  ![Platform](https://img.shields.io/badge/platform-OrcaSlicer%20%7C%20Klipper%20%7C%20Creality%20K2%20%7C%20SPARKX%20%7C%20Bambu%20Lab-orange.svg)
+  ![Platform](https://img.shields.io/badge/platform-OrcaSlicer%20%7C%20Klipper%20%7C%20Creality%20CFS%20%7C%20SPARKX%20%7C%20Bambu%20Lab-orange.svg)
 </div>
 
-Slash multi-color purge waste via Early-Cut & Dynamic Pre-Cut Retraction. ChromaSave optimizes color transitions in OrcaSlicer for single-nozzle multi-color 3D printers (Klipper, Creality K2 Series, Creality SPARKX i7 & Bambu Lab), consuming residual melt-zone filament inside hidden zones before purging to maximize material savings without compromising print quality.
+Slash multi-color purge waste via Early-Cut & Dynamic Pre-Cut Retraction. ChromaSave optimizes color transitions in OrcaSlicer for single-nozzle multi-color 3D printers (Klipper, Creality K2 & K1 CFS Series, Creality SPARKX i7 & Bambu Lab), consuming residual melt-zone filament inside hidden zones before purging to maximize material savings without compromising print quality.
 
-# ChromaSave (v1.2.0)
+# ChromaSave (v1.2.1)
 
-**ChromaSave** is an open-source **OrcaSlicer** post-processing plugin and CLI tool designed to minimize multi-color purge waste on single-head multi-color 3D printers—including **Klipper** systems (such as CoPrint3D ChromaSet / KCM-Set with ChromaHead), **Creality K2 Series** (`K2 Plus`, `K2`, `K2 Pro` with CFS), **Creality SPARKX i7**, and **Bambu Lab** printers (A1, A1 Mini, P1P, P1S, X1C).
+**ChromaSave** is an open-source **OrcaSlicer** post-processing plugin and CLI tool designed to minimize multi-color purge waste on single-head multi-color 3D printers—including **Klipper** systems (such as CoPrint3D ChromaSet / KCM-Set with ChromaHead), **Creality K2 Series** (`K2 Plus`, `K2`, `K2 Pro` with CFS), **Creality K1 Series CFS** (`K1 Max`, `K1`, `K1 SE`, `K1C` with CFS-C), **Creality SPARKX i7**, and **Bambu Lab** printers (A1, A1 Mini, P1P, P1S, X1C).
 
-## What's New in v1.2.0
+## What's New in v1.2.1
 
-* **Creality K2 Series Support — K2 Plus, K2, K2 Pro (Beta):** Full CFS post-processing via `SmartPurge_K2.cfg` (`SMARTPURGE_K2_CUT` & `SMARTPURGE_K2_FLUSH`) supporting both `HYBRID` and `BUCKET_ONLY` (no prime tower) modes, Dynamic Pre-Cut Retraction (`RETRACT_BEFORE_CUT`), and a `76.1 mm` UI preset.
-* **Layer 1 Toolchange Detection Fixes:** Resolved 3 parser edge cases that previously caused Layer 1 (`TC #1`) toolchanges to be missed across profiles.
+* **Creality K1 Series CFS Support (`K1_CFS` — Beta):** Added auto-detection and post-processing for Creality K1 CFS printers via `SmartPurge_K1_CFS.cfg` (`SMARTPURGE_K2_CUT` & `SMARTPURGE_K2_FLUSH`), supporting `HYBRID` and `BUCKET_ONLY` modes, Dynamic Pre-Cut Retraction (up to `12.0 mm`), and an `83.2 mm` UI preset.
+* **Cross-Profile Regression Verified:** Full test matrix (T1–T7) validated with zero regressions across Klipper, Bambu Lab A1, K2 Plus, and SPARKX i7.
 
-*(See [CHANGELOG.md](./CHANGELOG.md) for v1.1.1 and earlier release notes.)*
+*(See [CHANGELOG.md](./CHANGELOG.md) for v1.2.0 and earlier release notes.)*
 
 ## Platform Support & Maturity
 
-| Platform / Feature | Status in `v1.2.0` |
+| Platform / Feature | Status in `v1.2.1` |
 | :--- | :--- |
 | **Klipper** (*Early-Cut* + *Dynamic Pre-Cut Retraction* + `SmartPurge.cfg`) | **Stable** *(Physically validated)* |
 | **OrcaSlicer HTML Config UI & Passive `DualLogger`** | **Stable** |
-| **Creality K2 Series — K2 Plus / K2 / K2 Pro (CFS)** (`SmartPurge_K2.cfg` + Dynamic Pre-Cut Retraction) | **Beta** *(G-code verified; community physical testing)* |
+| **Creality K2 Series — K2 Plus / K2 / K2 Pro (CFS)** (`SmartPurge_K2.cfg` + Pre-Cut Retraction) | **Beta** *(G-code verified; community physical testing)* |
+| **Creality K1 Series — K1 Max / K1 / K1 SE (CFS-C)** (`SmartPurge_K1_CFS.cfg` + Pre-Cut Retraction) | **Beta** *(G-code verified; community physical testing)* |
 | **Creality SPARKX i7** (*Early-Cut* + Native `M8200 R` Pre-Cut Retraction + Multi-Chunk Purge) | **Beta** *(G-code verified; community physical testing)* |
 | **Bambu Lab** (*Early-Cut* + Multi-Chunk Purge) | **Beta** *(Community validation)* |
 | **Bambu Lab** (*Dynamic Pre-Cut Retraction*) | **Experimental** |
 
 ## 🧠 The Concept & How It Works
 
-After every cut, a filament plug remains between the cutter blade and the nozzle tip (e.g., `76.1 mm` on K2 Series, `64.857 mm` on ChromaHead, `63.2 mm` on SPARKX i7, `44.5 mm` on Bambu X1/P1, `38.25 mm` on Bambu A1). ChromaSave shifts the cut earlier in the G-code (**Early-Cut**) so the printer consumes that plug inside hidden zones, and dynamically retracts any unrecovered gap before cutting (**Pre-Cut Retraction**). Residual transition volume is then purged accurately based on OrcaSlicer's flush matrix.
+After every cut, a filament plug remains between the cutter blade and the nozzle tip (e.g., `83.2 mm` on K1 CFS, `76.1 mm` on K2 Series, `64.857 mm` on ChromaHead, `63.2 mm` on SPARKX i7, `44.5 mm` on Bambu X1/P1, `38.25 mm` on Bambu A1). ChromaSave shifts the cut earlier in the G-code (**Early-Cut**) so the printer consumes that plug inside hidden zones, and dynamically retracts any unrecovered gap before cutting (**Pre-Cut Retraction**). Residual transition volume is then purged accurately based on OrcaSlicer's flush matrix.
 
 <p align="center">
   <img src="assets/chromahotend.jpg" width="400" alt="ChromaHotend Potential Filament Saved">
@@ -53,9 +54,11 @@ After every cut, a filament plug remains between the cutter blade and the nozzle
 ## 🛠️ Installation & Configuration (OrcaSlicer)
 
 * **Prerequisites:** OrcaSlicer v2.5.0+ and a supported single-nozzle multi-color printer. Enabling **Prime Tower** (`Process -> Others -> Prime tower`) is recommended for transition stability.
-1. Install and activate **ChromaSave** directly from **OrcaCloud**, or load `chromasave-1.2.0-py3-none-any.whl` from [Releases](https://github.com/deathstroke-co/ChromaSave/releases) in the OrcaSlicer **Plugins** manager.
+1. Install and activate **ChromaSave** directly from **OrcaCloud**, or load `chromasave-1.2.1-py3-none-any.whl` from [Releases](https://github.com/deathstroke-co/ChromaSave/releases) in the OrcaSlicer **Plugins** manager.
 2. Go to **Process -> Others -> Slicing Pipeline Plugin**, add **ChromaSave**, and click **Configure**.
 3. Select your printer preset, adjust thresholds and **Safety Zones**, and click **Save Configuration**:
+
+> **Note on Plugin Execution & G-code Preview in OrcaSlicer:** Only on **Bambu Lab** printers does OrcaSlicer run the plugin immediately after slicing and display the processed G-code directly in the Preview tab (showing shifted color transitions due to Early-Cut). On **all other printers** (Klipper, Creality K2/K1 CFS, SPARKX i7), you must slice and then **Export G-code** or **Send/Print** for the plugin to execute; to preview the processed G-code on those machines, export the file and reopen it in OrcaSlicer.
 
 <p align="center">
   <img src="assets/config_ui_main.png" width="800" alt="ChromaSave HTML Configuration UI">
@@ -69,11 +72,11 @@ After every cut, a filament plug remains between the cutter blade and the nozzle
 
 | Parameter | Default | Description |
 | :--- | :--- | :--- |
-| **Remaining Length (`len`)** | `64.857 mm` | Cutter-to-nozzle length (presets: K2 Series `76.1`, ChromaHead `64.857`, SPARKX i7 `63.2`, Bambu X1/P1 `44.485`, Bambu A1 `38.249`). |
-| **Safety Margin (`sm`)** | `10.0 mm` | Buffer subtracted from `len` (`TARGET = len - sm`) to prevent color bleed (`20 mm` ChromaHead, `10–15 mm` K2 / SPARKX / Bambu). |
+| **Remaining Length (`len`)** | `64.857 mm` | Cutter-to-nozzle length (presets: K1 CFS `83.2`, K2 Series `76.1`, ChromaHead `64.857`, SPARKX i7 `63.2`, Bambu X1/P1 `44.485`, Bambu A1 `38.249`). |
+| **Safety Margin (`sm`)** | `10.0 mm` | Buffer subtracted from `len` (`TARGET = len - sm`) to prevent color bleed (`20 mm` ChromaHead, `10–15 mm` K1/K2 / SPARKX / Bambu). |
 | **Min Saving / Skip Purge** | `3.0 / 2.0 mm` | Minimum Early-Cut recovery required (`min_saving`) and residual chute purge threshold skipped (`skip_purge`). |
 | **Purge Target (`purge_target`)** | `hybrid` | `hybrid` discounts prime tower extrusion from chute purge; `bucket_only` sends all residual purge to the chute. |
-| **Dynamic Pre-Cut Retraction** | `false` | Retracts filament before cutting to recover the remaining gap up to `TARGET` (capped by `max_pre_cut_retract`, default `18.0 mm`). |
+| **Dynamic Pre-Cut Retraction** | `false` | Retracts filament before cutting to recover the remaining gap up to `TARGET` (capped by `max_pre_cut_retract`, default `18.0 mm`, `12.0 mm` for K1 CFS). |
 | **Retraction Search / Safety Zones** | `true` | Locks cuts onto existing retractions/Z-hops (`sre`/`rem`) and restricts cuts to checked internal zones (`aipc`). |
 
 ## 🚀 Klipper Setup (Stable)
@@ -99,12 +102,12 @@ After every cut, a filament plug remains between the cutter blade and the nozzle
   <img src="assets/report_v2.png" width="800" alt="ChromaSave Report">
 </p>
 
-## 🔬 Creality K2 Series Setup — K2 Plus / K2 / K2 Pro (Beta)
+## 🔬 Creality CFS Setup — K2 Series & K1 CFS (Beta)
 
-ChromaSave auto-detects K2 Series CFS G-code (`K2_CFS`) and orchestrates Early-Cut and dynamic chute purging via `SmartPurge_K2.cfg`:
-1. Copy [SmartPurge_K2.cfg](./klipper_configs/) into your K2 Klipper config directory and add `[include SmartPurge_K2.cfg]` to `printer.cfg`.
-2. Select the **Creality K2 Series (`76.1 mm`)** preset in the UI, set `sm` to `10–15 mm`, and choose `hybrid` or `bucket_only`.
-3. Optionally enable `Dynamic Pre-Cut Retraction` (default max `18.0 mm`) to pass `RETRACT_BEFORE_CUT=<mm>` to `SMARTPURGE_K2_CUT`.
+ChromaSave auto-detects Creality CFS G-code (`K2_CFS` for K2 Plus/K2/K2 Pro; `K1_CFS` for K1 Max/K1/K1 SE CFS-C) and orchestrates Early-Cut and dynamic chute purging via Klipper macros:
+1. Copy [SmartPurge_K2.cfg](./klipper_configs/) (K2 Series) or [SmartPurge_K1_CFS.cfg](./klipper_configs/) (K1 CFS) into your Klipper config directory and add the corresponding `[include ...]` line to `printer.cfg`.
+2. Select your preset in the UI (**Creality K2 Series `76.1 mm`** or **Creality K1 CFS `83.2 mm`**), set `sm` to `10–15 mm`, and choose `hybrid` or `bucket_only`.
+3. Optionally enable `Dynamic Pre-Cut Retraction` (`max_pre_cut_retract`: `18.0 mm` for K2 Series, `12.0 mm` for K1 CFS) to pass `RETRACT_BEFORE_CUT=<mm>` to `SMARTPURGE_K2_CUT`.
 
 ## 🔬 Creality SPARKX i7 & Bambu Lab Setup (Beta)
 
