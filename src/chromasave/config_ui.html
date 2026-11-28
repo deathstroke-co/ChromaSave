@@ -311,9 +311,10 @@
           <label for="len">Remaining Length &mdash; Cutter to Nozzle (mm)</label>
           <input type="number" id="len" min="1" max="250" step="0.001" />
           <div class="presets">
+            <button type="button" class="preset-btn" data-len="83.2">K1 CFS (83.2)</button>
+            <button type="button" class="preset-btn" data-len="76.1">K2 Series / Hi (76.1)</button>
             <button type="button" class="preset-btn" data-len="64.857">ChromaHead (64.857)</button>
             <button type="button" class="preset-btn" data-len="63.2">SPARKX i7 (63.2)</button>
-            <button type="button" class="preset-btn" data-len="76.1">K2 Series (76.1)</button>
             <button type="button" class="preset-btn" data-len="44.485">Bambu X1/P1 (44.485)</button>
             <button type="button" class="preset-btn" data-len="38.249">Bambu A1 (38.249)</button>
           </div>
@@ -361,7 +362,7 @@
         <input type="checkbox" id="pre_cut_retract" />
         <div class="toggle-text">
           <label for="pre_cut_retract">Enable Dynamic Pre-Cut Retraction</label>
-          <span class="hint">Retracts filament before cutting to recover the remaining gap up to Target (Klipper, K2 Series, SPARKX i7 &amp; Experimental Bambu Lab).</span>
+          <span class="hint">Retracts filament before cutting to recover the remaining gap up to Target (Klipper, K2/Hi/K1 CFS, SPARKX i7 &amp; Experimental Bambu Lab).</span>
           <span class="warn-note">Requires OrcaSlicer's native "Long retraction when cut" to be disabled.</span>
         </div>
       </div>
@@ -370,7 +371,7 @@
         <div class="field" id="field_max_pre_cut_retract">
           <label for="max_pre_cut_retract">Max Pre-Cut Retraction (mm)</label>
           <input type="number" id="max_pre_cut_retract" min="0" max="30" step="0.5" />
-          <span class="hint">Physical safety cap for pre-cut retraction (recommended: 15&ndash;18 mm).</span>
+          <span class="hint">Physical safety cap for pre-cut retraction (recommended: 15&ndash;18 mm; max 12 mm on K1 CFS).</span>
         </div>
       </div>
     </section>
