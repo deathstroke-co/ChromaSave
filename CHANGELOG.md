@@ -1,21 +1,24 @@
 ## [1.2.1] - 2026-11-28
 
-ChromaSave **v1.2.1** adds **Creality K1 Series CFS (`K1_CFS` — K1 Max / K1 / K1 SE CFS-C)** support (**Beta**) via `SmartPurge_K1_CFS.cfg`, with full `HYBRID` and `BUCKET_ONLY` compatibility and Dynamic Pre-Cut Retraction.
+ChromaSave **v1.2.1** adds **Creality Hi (`CREALITY_HI`)** and **Creality K1 Series CFS (`K1_CFS` — K1 Max / K1 / K1 SE CFS-C)** support (**Beta**) with full `HYBRID` and `BUCKET_ONLY` compatibility and Dynamic Pre-Cut Retraction.
 
 ### Platform Support & Maturity
 | Platform / Feature | Status |
 | :--- | :--- |
 | **Klipper** (Early-Cut + Dynamic Pre-Cut Retraction + `SmartPurge.cfg`) | **Stable** (Physically verified) |
 | **OrcaSlicer Native HTML Config UI & Passive `DualLogger`** | **Stable** |
-| **Creality K2 Series — K2 Plus / K2 / K2 Pro (CFS)** (`SmartPurge_K2.cfg` + Dynamic Pre-Cut Retraction) | **Beta** (G-code verified; community physical testing) |
-| **Creality K1 Series — K1 Max / K1 / K1 SE (CFS-C)** (`SmartPurge_K1_CFS.cfg` + Dynamic Pre-Cut Retraction) | **Beta** (G-code verified; community physical testing) |
+| **Creality K2 Series & Hi** — K2 Plus / K2 / K2 Pro / Hi (CFS) (`SmartPurge_K2.cfg` + Dynamic Pre-Cut Retraction) | **Beta** (G-code verified; community physical testing) |
+| **Creality K1 Series** — K1 Max / K1 / K1 SE (CFS-C) (`SmartPurge_K1_CFS.cfg` + Dynamic Pre-Cut Retraction) | **Beta** (G-code verified; community physical testing) |
 | **Creality SPARKX i7** (Early-Cut + Native `M8200 R` Pre-Cut Retraction + Multi-Chunk Purge) | **Beta** (G-code verified; community physical testing) |
 | **Bambu Lab** (Early-Cut + Multi-Chunk Purge) | **Beta** (Community testing) |
 | **Bambu Lab** (Dynamic Pre-Cut Retraction) | **Experimental** |
 
 ### Added
+* **Creality Hi Support (`CREALITY_HI`):**
+  * Automatic printer profile detection (`printer_model = Creality Hi`) with `260 mm` bed bounds, `G0/G1 X260 Y180` pre-toolchange park filtering in no-tower (`BUCKET_ONLY`) mode, and anchored `G92` parsing to preserve `M5001 G92 E0` timelapse blocks.
+  * Shares `SmartPurge_K2.cfg` orchestration (`SMARTPURGE_K2_CUT` & `SMARTPURGE_K2_FLUSH`) with Dynamic Pre-Cut Retraction (`ENABLED (SmartPurge_K2, Max 18.0 mm)`). Requires keeping `retract_len_before_cut: 0` in stock `box.cfg`.
 * **Creality K1 Series CFS Support (`K1_CFS`):**
-  * Automatic printer profile detection for Creality K1 CFS G-code (`K1_CFS`), cleanly differentiated from `K2_CFS`.
+  * Automatic printer profile detection for Creality K1 CFS G-code (`K1_CFS`), cleanly differentiated from `K2_CFS` and `CREALITY_HI`.
   * **Klipper Macro Integration (`SmartPurge_K1_CFS.cfg`):**
     * Injects `SMARTPURGE_K2_CUT NEXT_EXTRUDER=<n>` (with conditional `RETRACT_BEFORE_CUT=<mm>`) inside active safety zones.
     * Cleanly suppresses native K1 CFS toolchange blocks (`G2`, `G1 X0 Y245 F30000`, `G1 Z... F600`, `T<n>`) in favor of `SMARTPURGE_K2_FLUSH QUANTITY=<mm> TEMP=<degC> SKIP_THRESHOLD=2.0`, preserving `M104`, `;filament start gcode`, prime tower blocks, and trailing `; CP TOOLCHANGE START` / `END_PRINT` sequences.
@@ -24,11 +27,13 @@ ChromaSave **v1.2.1** adds **Creality K1 Series CFS (`K1_CFS` — K1 Max / K1 / 
 
 ### Validation
 * **Full Test Matrix (T1–T7):**
-  * **Creality K1 Max CFS (`K1_CFS`, `--len 83.2`, `sm = 10.0`, `TARGET = 73.20 mm`):**
+  * **T1–T3 (Creality Hi — `CREALITY_HI`, `--len 76.1`, `sm = 10.0`, `TARGET = 66.10 mm`):**
+    * **T1 & T2 (`HYBRID`):** Verified `3/3` optimized (`OCE: 100.00%`); enabling Dynamic Pre-Cut Retraction (`Max 18.0 mm`) increased `CSE` from `60.98%` to `81.63%` and `OFE` from `38.37%` to `51.36%`, with exact target clamping (`66.10 mm` on TC #2 & #3) and intact `M5001` timelapse blocks.
+    * **T3 (`BUCKET_ONLY`, no prime tower):** Verified `3/3` optimized (`OCE: 100.00%`, `Tow: 0.00 mm`), clean suppression of native `G1 X260 Y180 F30000` park blocks, exact flush quantities (`71.3595`, `46.9845`, `53.2381 mm`), and clean `END_PRINT`.
+  * **T4–T6 (Creality K1 Max CFS — `K1_CFS`, `--len 83.2`, `sm = 10.0`, `TARGET = 73.20 mm`):**
     * **T4 & T5 (`HYBRID`):** Verified `3/3` optimized (`OCE: 100.00%`); enabling Dynamic Pre-Cut Retraction (`Max 12.0 mm`) increased `CSE` from `71.03%` to `78.74%` and `OFE` from `28.21%` to `31.27%`.
     * **T6 (`BUCKET_ONLY`, no prime tower):** Verified `3/3` optimized (`OCE: 100.00%`), `0.42 g` saved (`0.31 g` Early-Cut + `0.11 g` Pre-Cut Retraction), `Real Waste: 1.24 g` vs. `1.66 g` baseline (`CSE: 63.99%`).
   * **T7 (Cross-Platform Regression):** Confirmed zero regressions across **Klipper** (`3/3`, `CSE: 81.24%`), **Bambu Lab A1** (`3/3`, `CSE: 99.61%`), **Creality K2 Plus** (`3/3`, `CSE: 89.33%`), and **Creality SPARKX i7** (`3/3`, `CSE: 84.98%`).
-
 
 ## [1.2.0] - 2026-11-26
 
