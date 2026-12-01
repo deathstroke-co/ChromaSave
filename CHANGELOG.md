@@ -1,3 +1,11 @@
+## [1.2.2rc1] - 2026-12-01
+
+### Fixed
+- **Bambu Lab A1 (`Chute Re-route`):** Prevented skipped purge routines after Early-Cut by removing the redundant `M620` command before `M628 S0` and stripping the orphaned `M621` at the end of the original toolchange block.
+- **OrcaSlicer 2.5.x wipe protection:** Added `("; WIPE_START", "; WIPE_END")` (with leading space) to `PROTECTED_BLOCKS` so Early-Cut insertions cannot land inside a wipe sequence.
+- **Tower purge accounting:** Forced `tower_e_mm = 0.0` when `enable_prime_tower = 0` to prevent phantom tower deductions from the calculated flush length.
+
+
 ## [1.2.1] - 2026-11-28
 
 ChromaSave **v1.2.1** adds **Creality Hi (`CREALITY_HI`)** and **Creality K1 Series CFS (`K1_CFS` — K1 Max / K1 / K1 SE CFS-C)** support (**Beta**) with full `HYBRID` and `BUCKET_ONLY` compatibility and Dynamic Pre-Cut Retraction.

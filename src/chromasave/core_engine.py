@@ -199,6 +199,7 @@ def _run_optimizer(config, history_log_path, console_log_path):
     
     PROTECTED_BLOCKS = [
         (";WIPE_START", ";WIPE_END"),
+        ("; WIPE_START", "; WIPE_END"),
         ("; CP TOOLCHANGE WIPE", "; CP TOOLCHANGE END"),
         ("; CP EMPTY GRID START", "; CP EMPTY GRID END")
     ]
@@ -237,6 +238,7 @@ def _run_optimizer(config, history_log_path, console_log_path):
     re_gtype = re.compile(r"^\s*; filament_type = (.+)")
     re_gmin_purge = re.compile(r"^\s*; filament_minimal_purge_on_wipe_tower = (.+)")
     re_gprime_volume = re.compile(r"^\s*; prime_volume = (.+)")
+    re_enable_prime_tower = re.compile(r"^\s*; enable_prime_tower = (.+)")
     re_long_retract_cut = re.compile(r"^\s*; filament_long_retractions_when_cut = (.+)")
     re_global_long_retract_cut = re.compile(r"^\s*; long_retractions_when_cut = (.+)")
     re_nozzle_temp = re.compile(r"^\s*; nozzle_temperature = (.+)")
@@ -276,6 +278,7 @@ def _run_optimizer(config, history_log_path, console_log_path):
 
     long_retract_cut_flags = []
     global_long_retract_cut = 0
+    enable_prime_tower = None
     nozzle_temps = []
     nozzle_temps_init = []
 
@@ -416,6 +419,10 @@ def _run_optimizer(config, history_log_path, console_log_path):
         if not hasattr(config, "prime_volume") and "; prime_volume =" in line:
             m = re_gprime_volume.search(line)
             if m: config.prime_volume = float(m.group(1).strip())
+        if enable_prime_tower is None and "; enable_prime_tower =" in line:
+            m = re_enable_prime_tower.search(line)
+            if m and m.group(1).strip().isdigit():
+                enable_prime_tower = int(m.group(1).strip())
         if not long_retract_cut_flags and "; filament_long_retractions_when_cut =" in line:
             m = re_long_retract_cut.search(line)
             if m: long_retract_cut_flags = [int(n.strip()) for n in m.group(1).split(",") if n.strip().isdigit()]
@@ -717,6 +724,9 @@ def _run_optimizer(config, history_log_path, console_log_path):
         bed_max_xy = 256.0
 
     for idx_change, c in enumerate(changes):
+        if enable_prime_tower == 0:
+            c["tower_e_mm"] = 0.0
+            continue
         if is_k2_cfs:
             start_search = (c["idx_purge_end"] + 1) if c["idx_purge_end"] != -1 else (c["end_move"] + 1)
             chute_x, chute_y = -999.0, -999.0
@@ -1091,10 +1101,15 @@ def _run_optimizer(config, history_log_path, console_log_path):
                     "M1007 S0\n",
                     f"G1 Z{origin_safe_z:.3f} F1200\n",
                     *chute_travel_cmds,
-                    f"M620 S{t_num}A\n",
                     "G92 E0\n",
                     "; ---------------------------------\n"
                 ])
+
+                # Erase orphan M621 at the end of the original toolchange block
+                for k in range(c["end_move"] + 1, min(c["tc_block_end"] + 1, total_lines)):
+                    if lines[k].strip().startswith("M621"):
+                        line_to_erase.add(k)
+
 
             elif is_sparkx_i7:
                 prev_idx = max(0, c["cut_index"] - 1)
