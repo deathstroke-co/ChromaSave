@@ -213,6 +213,7 @@ def _run_optimizer(config, history_log_path, console_log_path):
     re_tool = re.compile(r"^(T\d+)")
     re_bambu_tool = re.compile(r"^M620\s+S(\d+)")
     re_bambu_long_retract = re.compile(r"^M620\.11\s+S1\b")
+    re_bambu_m620_temp = re.compile(r"(?<=\s)T\d+(?:\.\d+)?\b")
     re_sparkx_long_retract = re.compile(r"^M8200\s+R\s+E-")
     re_sparkx_cut = re.compile(r"^M8200\s+C\b")
     re_sparkx_load = re.compile(r"^M8200\s+L\b")
@@ -1029,6 +1030,18 @@ def _run_optimizer(config, history_log_path, console_log_path):
                 elif prev_t_num < len(nozzle_temps):
                     restore_temp = nozzle_temps[prev_t_num]
 
+                next_temp = 0.0
+                if cut_layer <= 1 and t_num < len(nozzle_temps_init):
+                    next_temp = nozzle_temps_init[t_num]
+                elif t_num < len(nozzle_temps):
+                    next_temp = nozzle_temps[t_num]
+
+                early_cut_temp = (
+                    max(restore_temp, next_temp)
+                    if (restore_temp > 0 and next_temp > 0)
+                    else 0.0
+                )
+
                 filtered_block = []
                 seen_m620 = False
                 for b_line in block:
@@ -1037,6 +1050,10 @@ def _run_optimizer(config, history_log_path, console_log_path):
                         seen_m620 = True
                     if not seen_m620 and stripped.startswith(("G1 ", "G2 ", "G3 ")) and "Z" in stripped:
                         continue
+                    if early_cut_temp > 0 and stripped.startswith(("M620.1 ", "M620.10 ")):
+                        code_part, sep, comment_part = b_line.partition(";")
+                        code_part = re_bambu_m620_temp.sub(f"T{early_cut_temp:.0f}", code_part)
+                        b_line = f"{code_part}{sep}{comment_part}"
                     filtered_block.append(b_line)
 
                 insertions[c["cut_index"]].extend([
@@ -1052,6 +1069,8 @@ def _run_optimizer(config, history_log_path, console_log_path):
                     ])
                 insertions[c["cut_index"]].extend(filtered_block)
 
+                wiper_x = c.get("wiper_x")
+
                 return_cmds = [
                     f"M621 S{t_num}A\n",
                     "M1007 S1\n",
@@ -1066,11 +1085,17 @@ def _run_optimizer(config, history_log_path, console_log_path):
                         f"G1 E{ret_sav:.2f} F300\n",
                         "M400\n"
                     ])
+                return_cmds.append("G1 E-0.8 F1800\n")
+                if wiper_x is not None:
+                    return_cmds.extend([
+                        f"G1 X{wiper_x + 10.0:.1f} F18000\n",
+                        f"G1 X{wiper_x:.1f} F3000\n"
+                    ])
                 return_cmds.extend([
                     f"G1 Z{safe_z:.3f} F1200\n",
                     f"G1 X{cut_x:.3f} Y{cut_y:.3f} F21000\n",
                     f"G1 Z{cut_z:.3f} F1200\n",
-                    "G1 E1.6 F1800\n",
+                    "G1 E0.8 F1800\n",
                 ])
                 if cut_accel > 0:
                     return_cmds.append(f"M204 S{cut_accel:.0f}\n")
@@ -1081,7 +1106,6 @@ def _run_optimizer(config, history_log_path, console_log_path):
                 ])
                 insertions[c["cut_index"]].extend(return_cmds)
 
-                wiper_x = c.get("wiper_x")
                 if wiper_x is not None:
                     chute_travel_cmds = [
                         f"G1 X{wiper_x + 10.0:.1f} F18000\n",
@@ -1099,6 +1123,7 @@ def _run_optimizer(config, history_log_path, console_log_path):
                 insertions[c["origin"]].extend([
                     "; --- ChromaSave Chute Re-route ---\n",
                     "M1007 S0\n",
+                    "M204 S9000\n",
                     f"G1 Z{origin_safe_z:.3f} F1200\n",
                     *chute_travel_cmds,
                     "G92 E0\n",

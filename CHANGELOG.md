@@ -1,11 +1,19 @@
-## [1.2.2rc1] - 2026-12-01
+## [1.2.2] - 2026-12-01
+
+ChromaSave **v1.2.2** is a maintenance and stabilization patch focused on **Bambu Lab (Beta)** reliability and **OrcaSlicer 2.5.x** parser compatibility, consolidating all fixes validated during the `v1.2.2rc1`–`v1.2.2rc2` cycle.
 
 ### Fixed
-- **Bambu Lab A1 (`Chute Re-route`):** Prevented skipped purge routines after Early-Cut by removing the redundant `M620` command before `M628 S0` and stripping the orphaned `M621` at the end of the original toolchange block.
+- **Bambu Lab A1 (`Chute Re-route`):**
+  - Prevented skipped purge routines after Early-Cut by removing the redundant `M620` command before `M628 S0` and stripping the orphaned `M621` at the end of the original toolchange block.
+  - Injected `M204 S9000` immediately after `M1007 S0` so chute `; WIPE` routines execute at native Bambu Lab wiper acceleration instead of remaining capped at the active layer acceleration (e.g., `M204 S500` on Layer 1).
+- **Bambu Lab (`Return Travel` over-pressurization & blobs):** Replaced the net `+1.6 mm` prime extrusion over the part with a balanced travel-retraction cycle (`G1 E-0.8 F1800` → quick wiper sweep at `wiper_x` → `G1 E0.8 F1800`, net `0.0 mm`) to eliminate blobs caused by double pressurization after AMS filament loading.
 - **OrcaSlicer 2.5.x wipe protection:** Added `("; WIPE_START", "; WIPE_END")` (with leading space) to `PROTECTED_BLOCKS` so Early-Cut insertions cannot land inside a wipe sequence.
-- **Tower purge accounting:** Forced `tower_e_mm = 0.0` when `enable_prime_tower = 0` to prevent phantom tower deductions from the calculated flush length.
+- **Tower purge accounting (`BUCKET_ONLY` / no tower):** Forced `tower_e_mm = 0.0` when `enable_prime_tower = 0` to prevent phantom tower deductions from the calculated flush length.
 
+### Changed
+- **Bambu Lab (`Early-Cut` thermal control):** Overrode flush-temperature spikes in `M620.1` / `M620.10` during Early-Cut with `max(outgoing_temp, incoming_temp)` (falling back safely to slicer values if nozzle temperature metadata is missing), reducing oozing during *Return Travel* while preserving native flush temperatures (`M109`) inside `; FLUSH_START`.
 
+---
 ## [1.2.1] - 2026-11-28
 
 ChromaSave **v1.2.1** adds **Creality Hi (`CREALITY_HI`)** and **Creality K1 Series CFS (`K1_CFS` — K1 Max / K1 / K1 SE CFS-C)** support (**Beta**) with full `HYBRID` and `BUCKET_ONLY` compatibility and Dynamic Pre-Cut Retraction.

@@ -1,27 +1,27 @@
 <div align="center">
   <img src="assets/logo_chromasave.jpeg" width="800" alt="ChromaSave Logo">
 
-  ![Version](https://img.shields.io/badge/version-1.2.1-brightgreen.svg)
+  ![Version](https://img.shields.io/badge/version-1.2.2-brightgreen.svg)
   ![License](https://img.shields.io/badge/license-GNU%20AGPLv3-green.svg)
   ![Platform](https://img.shields.io/badge/platform-OrcaSlicer%20%7C%20Klipper%20%7C%20Creality%20CFS%20%7C%20SPARKX%20%7C%20Bambu%20Lab-orange.svg)
 </div>
 
 Slash multi-color purge waste via Early-Cut & Dynamic Pre-Cut Retraction. ChromaSave optimizes color transitions in OrcaSlicer for single-nozzle multi-color 3D printers (Klipper, Creality K2 / Hi / K1 CFS Series, Creality SPARKX i7 & Bambu Lab), consuming residual melt-zone filament inside hidden zones before purging to maximize material savings without compromising print quality.
 
-# ChromaSave (v1.2.1)
+# ChromaSave (v1.2.2)
 
 **ChromaSave** is an open-source **OrcaSlicer** post-processing plugin and CLI tool designed to minimize multi-color purge waste on single-head multi-color 3D printers—including **Klipper** systems (such as CoPrint3D ChromaSet / KCM-Set with ChromaHead), **Creality K2 Series & Hi** (`K2 Plus`, `K2`, `K2 Pro`, `Creality Hi` with CFS), **Creality K1 Series CFS** (`K1 Max`, `K1`, `K1 SE`, `K1C` with CFS-C), **Creality SPARKX i7**, and **Bambu Lab** printers (A1, A1 Mini, P1P, P1S, X1C).
 
-## What's New in v1.2.1
+## What's New in v1.2.2
 
-* **Creality Hi (`CREALITY_HI`) & K1 Series CFS (`K1_CFS`) Support (Beta):** Added auto-detection and post-processing for **Creality Hi** (via `SmartPurge_K2.cfg`, `260 mm` bed, `X260 Y180` park & `M5001` timelapse preservation; `CSE` up to `81.63%`, `OFE` `51.36%`) and **Creality K1 CFS** (via `SmartPurge_K1_CFS.cfg`, `Max 12.0 mm` Pre-Cut Retraction, `83.2 mm` preset), both supporting `HYBRID` and `BUCKET_ONLY` modes.
-* **Cross-Profile Regression Verified:** Full test matrix (T1–T7) validated with zero regressions across Klipper, Bambu Lab A1, K2 Plus, and SPARKX i7.
+* **Bambu Lab A1 Stabilization (Beta):** Fixed skipped `M628 S0` purges after Early-Cut, restored full wiper acceleration (`M204 S9000`) during chute `; WIPE` moves, eliminated post-load blobs via balanced `Return Travel` retraction + quick wiper sweep, and capped `M620.1`/`M620.10` Early-Cut temperatures to `max(outgoing_temp, incoming_temp)` to reduce oozing.
+* **OrcaSlicer 2.5.x & No-Tower Fixes:** Added spaced `; WIPE_START` / `; WIPE_END` tags to `PROTECTED_BLOCKS` and forced `tower_e_mm = 0.0` when `enable_prime_tower = 0`.
 
-*(See [CHANGELOG.md](./CHANGELOG.md) for v1.2.0 and earlier release notes.)*
+*(See [CHANGELOG.md](./CHANGELOG.md) for v1.2.1 and earlier release notes.)*
 
 ## Platform Support & Maturity
 
-| Platform / Feature | Status in `v1.2.1` |
+| Platform / Feature | Status in `v1.2.2` |
 | :--- | :--- |
 | **Klipper** (*Early-Cut* + *Dynamic Pre-Cut Retraction* + `SmartPurge.cfg`) | **Stable** *(Physically validated)* |
 | **OrcaSlicer HTML Config UI & Passive `DualLogger`** | **Stable** |
@@ -30,6 +30,7 @@ Slash multi-color purge waste via Early-Cut & Dynamic Pre-Cut Retraction. Chroma
 | **Creality SPARKX i7** (*Early-Cut* + Native `M8200 R` Pre-Cut Retraction + Multi-Chunk Purge) | **Beta** *(G-code verified; community physical testing)* |
 | **Bambu Lab** (*Early-Cut* + Multi-Chunk Purge) | **Beta** *(Community validation)* |
 | **Bambu Lab** (*Dynamic Pre-Cut Retraction*) | **Experimental** |
+
 
 ## 🧠 The Concept & How It Works
 
@@ -54,7 +55,7 @@ After every cut, a filament plug remains between the cutter blade and the nozzle
 ## 🛠️ Installation & Configuration (OrcaSlicer)
 
 * **Prerequisites:** OrcaSlicer v2.5.0+ and a supported single-nozzle multi-color printer. Enabling **Prime Tower** (`Process -> Others -> Prime tower`) is recommended for transition stability.
-1. Install and activate **ChromaSave** directly from **OrcaCloud**, or load `chromasave-1.2.1-py3-none-any.whl` from [Releases](https://github.com/deathstroke-co/ChromaSave/releases) in the OrcaSlicer **Plugins** manager.
+1. Install and activate **ChromaSave** directly from **OrcaCloud**, or load `chromasave-1.2.2-py3-none-any.whl` from [Releases](https://github.com/deathstroke-co/ChromaSave/releases) in the OrcaSlicer **Plugins** manager.
 2. Go to **Process -> Others -> Slicing Pipeline Plugin**, add **ChromaSave**, and click **Configure**.
 3. Select your printer preset, adjust thresholds and **Safety Zones**, and click **Save Configuration**:
 
