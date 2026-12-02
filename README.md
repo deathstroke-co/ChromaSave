@@ -16,6 +16,7 @@ Slash multi-color purge waste via Early-Cut & Dynamic Pre-Cut Retraction. Chroma
 
 * **Bambu Lab A1 Stabilization (Beta):** Fixed skipped `M628 S0` purges after Early-Cut, restored full wiper acceleration (`M204 S9000`) during chute `; WIPE` moves, eliminated post-load blobs via balanced `Return Travel` retraction + quick wiper sweep, and capped `M620.1`/`M620.10` Early-Cut temperatures to `max(outgoing_temp, incoming_temp)` to reduce oozing.
 * **OrcaSlicer 2.5.x & No-Tower Fixes:** Added spaced `; WIPE_START` / `; WIPE_END` tags to `PROTECTED_BLOCKS` and forced `tower_e_mm = 0.0` when `enable_prime_tower = 0`.
+* **Expanded Filament Color Detection:** Added a zero-dependency `colors.py` module with the full 139-color CSS3/X11 palette (`#RRGGBB` and `#RGB`) for more accurate filament color names in `GLOBAL REPORT` and G-code purge observations.
 
 *(See [CHANGELOG.md](./CHANGELOG.md) for v1.2.1 and earlier release notes.)*
 
@@ -30,7 +31,6 @@ Slash multi-color purge waste via Early-Cut & Dynamic Pre-Cut Retraction. Chroma
 | **Creality SPARKX i7** (*Early-Cut* + Native `M8200 R` Pre-Cut Retraction + Multi-Chunk Purge) | **Beta** *(G-code verified; community physical testing)* |
 | **Bambu Lab** (*Early-Cut* + Multi-Chunk Purge) | **Beta** *(Community validation)* |
 | **Bambu Lab** (*Dynamic Pre-Cut Retraction*) | **Experimental** |
-
 
 ## 🧠 The Concept & How It Works
 

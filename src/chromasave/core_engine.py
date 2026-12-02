@@ -25,8 +25,10 @@ import datetime
 
 try:
     from ._version import __version__
+    from .colors import hex_to_color_name
 except ImportError:
     from _version import __version__
+    from colors import hex_to_color_name
 
 class DualLogger:
     """Duplicates stdout to both console and a persistent log file."""
@@ -64,38 +66,6 @@ class DualLogger:
 
     def __getattr__(self, name):
         return getattr(self.terminal, name)
-
-
-def hex_to_color_name(hex_code):
-    """Converts a HEX code to an approximate color name."""
-    hex_code = hex_code.strip()
-    if not hex_code.startswith('#') or len(hex_code) != 7:
-        return hex_code
-    
-    try:
-        r, g, b = tuple(int(hex_code[i:i+2], 16) for i in (1, 3, 5))
-    except ValueError:
-        return hex_code
-
-    colors = {
-        "Black": (0,0,0), "White": (255,255,255), "Red": (255,0,0),
-        "Lime": (0,255,0), "Blue": (0,0,255), "Yellow": (255,255,0),
-        "Cyan": (0,255,255), "Magenta": (255,0,255), "Silver": (192,192,192),
-        "Gray": (128,128,128), "Maroon": (128,0,0), "Olive": (128,128,0),
-        "Green": (0,128,0), "Purple": (128,0,128), "Teal": (0,128,128),
-        "Navy": (0,0,128), "Orange": (255,165,0), "Pink": (255,192,203),
-        "Brown": (165,42,42), "Gold": (255,215,0)
-    }
-    
-    min_dist = float('inf')
-    closest_name = hex_code
-    for name, (cr, cg, cb) in colors.items():
-        dist = (r - cr)**2 + (g - cg)**2 + (b - cb)**2
-        if dist < min_dist:
-            min_dist = dist
-            closest_name = name
-            
-    return closest_name
 
 def append_retract_param(line_str, retract_mm):
     """Appends RETRACT_BEFORE_CUT parameter to a Klipper FILAMENT_CHANGE command."""

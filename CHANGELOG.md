@@ -1,6 +1,6 @@
 ## [1.2.2] - 2026-12-01
 
-ChromaSave **v1.2.2** is a maintenance and stabilization patch focused on **Bambu Lab (Beta)** reliability and **OrcaSlicer 2.5.x** parser compatibility, consolidating all fixes validated during the `v1.2.2rc1`–`v1.2.2rc2` cycle.
+ChromaSave **v1.2.2** is a maintenance and stabilization patch focused on **Bambu Lab (Beta)** reliability, **OrcaSlicer 2.5.x** parser compatibility, and expanded zero-dependency filament color naming, consolidating all fixes validated during the `v1.2.2rc1`–`v1.2.2rc2` cycle.
 
 ### Fixed
 - **Bambu Lab A1 (`Chute Re-route`):**
@@ -12,6 +12,7 @@ ChromaSave **v1.2.2** is a maintenance and stabilization patch focused on **Bamb
 
 ### Changed
 - **Bambu Lab (`Early-Cut` thermal control):** Overrode flush-temperature spikes in `M620.1` / `M620.10` during Early-Cut with `max(outgoing_temp, incoming_temp)` (falling back safely to slicer values if nozzle temperature metadata is missing), reducing oozing during *Return Travel* while preserving native flush temperatures (`M109`) inside `; FLUSH_START`.
+- **Expanded color naming (`colors.py`):** Moved `hex_to_color_name` into a dedicated zero-dependency module (`src/chromasave/colors.py`) backed by the full static CSS3/X11 color palette (139 unique readable colors, supporting `#RRGGBB` and `#RGB` shorthand) for more accurate filament color names in `GLOBAL REPORT` and G-code purge observations without external dependencies.
 
 ---
 ## [1.2.1] - 2026-11-28
