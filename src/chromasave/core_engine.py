@@ -1469,9 +1469,14 @@ def _run_optimizer(config, history_log_path, console_log_path):
 
                 if not did_early_cut:
                     ret_param = f" RETRACT_BEFORE_CUT={ret_sav:.2f}" if ret_sav > 0.0 else ""
+                    stay_param = (
+                        " STAY_IN_CHUTE=1"
+                        if (printer_mode == "k1_cfs" or net_purge >= SKIP_PURGE_THRESHOLD)
+                        else ""
+                    )
                     k2_lines.append("; --- ChromaSave K2 CFS Toolchange (No Early-Cut) ---\n")
-                    k2_lines.append(f"SMARTPURGE_K2_CUT NEXT_EXTRUDER={curr_t_idx}{ret_param}\n")
-
+                    k2_lines.append(f"SMARTPURGE_K2_CUT NEXT_EXTRUDER={curr_t_idx}{ret_param}{stay_param}\n")
+                    
                 k2_lines.append("; --- ChromaSave K2 CFS Dynamic Flush ---\n")
                 k2_lines.append(
                     f"SMARTPURGE_K2_FLUSH QUANTITY={net_purge:.4f}{temp_param} "
@@ -1484,8 +1489,15 @@ def _run_optimizer(config, history_log_path, console_log_path):
                 match_indent = re.match(r"^(\s*)", lines[p_start])
                 indent = match_indent.group(1) if match_indent else ""
 
-                replacement[p_start] = f"{indent}PURGE_IN_TRASH QUANTITY={c['calculate_quantity']:.4f} SKIP_THRESHOLD={SKIP_PURGE_THRESHOLD} OBS=\"{obs_text}\" MATERIAL=\"{prev_type}\"\n"
+                if not did_early_cut and c["calculate_quantity"] >= SKIP_PURGE_THRESHOLD:
+                    base_fc = replacement.get(c["origin"], lines[c["origin"]])
+                    stripped_fc = base_fc.rstrip('\r\n')
+                    nl_fc = '\r\n' if base_fc.endswith('\r\n') else '\n'
+                    if "STAY_IN_CHUTE=" not in stripped_fc:
+                        replacement[c["origin"]] = f"{stripped_fc} STAY_IN_CHUTE=1{nl_fc}"
 
+                replacement[p_start] = f"{indent}PURGE_IN_TRASH QUANTITY={c['calculate_quantity']:.4f} SKIP_THRESHOLD={SKIP_PURGE_THRESHOLD} OBS=\"{obs_text}\" MATERIAL=\"{prev_type}\"\n"
+    
     new_lines = []
     for i in range(total_lines):
         if i in insertions:

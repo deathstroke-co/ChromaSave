@@ -1,3 +1,19 @@
+## [1.2.3] - 2026-12-03
+
+ChromaSave **v1.2.3** is a backward-compatible kinematic optimization patch that eliminates redundant double chute travels and unpurged over-pressurization over the part whenever **Early-Cut** is omitted on **Klipper** and **Creality CFS** (`K2 Series`, `Creality Hi`, `K1 CFS`) workflows.
+
+### Fixed
+- **Double Chute Travel & Unpurged Prime Over Part (`STAY_IN_CHUTE=1`):**
+  - **`core_engine.py`:** Automatically appends `STAY_IN_CHUTE=1` to `FILAMENT_CHANGE` (Klipper) and `SMARTPURGE_K2_CUT` (Creality K2/Hi/K1 CFS) when Early-Cut is omitted (`not did_early_cut`) and chute purging follows immediately (`net_purge >= skip_purge`, or always on `K1_CFS`), preserving `RETRACT_BEFORE_CUT` when active.
+  - **`SmartPurge.cfg` (Klipper):** Added `STAY_IN_CHUTE` handling in `FILAMENT_CHANGE` plus internal `in_chute` and `saved_aux_fan` handoff state in `PURGE_IN_TRASH`. Eliminates the redundant intermediate cooling/wipe cycle, empty return-to-part travel, and unpurged `G1 E2.5` prime over the print, while preserving and restoring `aux_fan` speed (including a failsafe return if purge is skipped).
+  - **`SmartPurge_K2.cfg` (Creality K2 Series & Hi CFS):** Added `STAY_IN_CHUTE` handling in `SMARTPURGE_K2_CUT` plus internal `in_chute`, `saved_fan0`, and `saved_fan2` state in `SMARTPURGE_K2_CONFIG`. Prevents redundant chute-to-part travel and unpurged `G1 E2.0` priming over the part while preserving `fan0` and `fan2` across the handoff (with skip-purge failsafe).
+  - **`SmartPurge_K1_CFS.cfg` (Creality K1 Series CFS-C):** Added `STAY_IN_CHUTE` handling (`RESTORE_GCODE_STATE ... MOVE=0`) in `SMARTPURGE_K2_CUT` and `in_chute` / `saved_z` persistence in `_SMARTPURGE_K1_STATE` (and reset in `SMARTPURGE_K1_RESET`) to skip empty return-to-part travel while restoring the exact print Z height after hopper purge.
+
+### Compatibility
+- **100% Backward Compatible:** `STAY_IN_CHUTE` defaults to `0` across all Klipper and Creality CFS macros, ensuring full compatibility between older G-code files and updated configs (and vice versa).
+
+---
+
 ## [1.2.2] - 2026-12-01
 
 ChromaSave **v1.2.2** is a maintenance and stabilization patch focused on **Bambu Lab (Beta)** reliability, **OrcaSlicer 2.5.x** parser compatibility, and expanded zero-dependency filament color naming, consolidating all fixes validated during the `v1.2.2rc1`–`v1.2.2rc2` cycle.
