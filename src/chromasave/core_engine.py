@@ -237,11 +237,12 @@ def _run_optimizer(config, history_log_path, console_log_path):
     state_x = [0.0] * total_lines
     state_y = [0.0] * total_lines
     state_z = [0.0] * total_lines
+    state_max_z = [0.0] * total_lines
     state_f = [0.0] * total_lines
     state_accel = [0.0] * total_lines
     state_fan = [0.0] * total_lines
 
-    current_x, current_y, current_z, current_f, current_accel, current_fan = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+    current_x, current_y, current_z, current_max_z, current_f, current_accel, current_fan = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
     printer_mode = "klipper"
     first_layer_change_idx = 0
     initial_tool_idx = None
@@ -445,7 +446,11 @@ def _run_optimizer(config, history_log_path, console_log_path):
                         else:
                             delta_e = e_val
                             
+                if delta_e > 0.0 and current_type != "Toolchange" and current_z > current_max_z:
+                    current_max_z = current_z
                 line_extrusions[i] = delta_e
+
+        state_max_z[i] = current_max_z
 
     is_bambu_lab = (printer_mode == "bambu")
     is_sparkx_i7 = (printer_mode == "sparkx_i7")
@@ -987,12 +992,13 @@ def _run_optimizer(config, history_log_path, console_log_path):
                 cut_x = state_x[prev_idx]
                 cut_y = state_y[prev_idx]
                 cut_z = state_z[prev_idx]
+                cut_max_z = state_max_z[prev_idx]
                 cut_f = state_f[prev_idx]
                 cut_accel = state_accel[prev_idx]
                 cut_layer = line_layers[prev_idx]
                 t_num = c.get("t_idx", 0)
                 prev_t_num = c.get("prev_t_idx", 0)
-                safe_z = cut_z + 3.0
+                safe_z = max(cut_z, cut_max_z) + 3.0
 
                 restore_temp = 0.0
                 if cut_layer <= 1 and prev_t_num < len(nozzle_temps_init):
@@ -1087,8 +1093,10 @@ def _run_optimizer(config, history_log_path, console_log_path):
                         f"G1 X{state_x[p_ref]:.1f} Y{state_y[p_ref]:.1f} F18000\n"
                     ]
 
-                origin_z = state_z[max(0, c["origin"] - 1)]
-                origin_safe_z = max(safe_z, origin_z + 3.0)
+                origin_prev_idx = max(0, c["origin"] - 1)
+                origin_z = state_z[origin_prev_idx]
+                origin_max_z = state_max_z[origin_prev_idx]
+                origin_safe_z = max(safe_z, origin_z + 3.0, origin_max_z + 3.0)
 
                 insertions[c["origin"]].extend([
                     "; --- ChromaSave Chute Re-route ---\n",
@@ -1111,12 +1119,13 @@ def _run_optimizer(config, history_log_path, console_log_path):
                 cut_x = state_x[prev_idx]
                 cut_y = state_y[prev_idx]
                 cut_z = state_z[prev_idx]
+                cut_max_z = state_max_z[prev_idx]
                 cut_f = state_f[prev_idx]
                 cut_accel = state_accel[prev_idx]
                 cut_fan = state_fan[prev_idx]
                 cut_layer = line_layers[prev_idx]
                 prev_t_num = c.get("prev_t_idx", 0)
-                safe_z = cut_z + 3.0
+                safe_z = max(cut_z, cut_max_z) + 3.0
 
                 restore_temp = 0.0
                 if cut_layer <= 1 and prev_t_num < len(nozzle_temps_init):
@@ -1181,8 +1190,10 @@ def _run_optimizer(config, history_log_path, console_log_path):
                 ])
                 insertions[c["cut_index"]].extend(return_cmds)
 
-                origin_z = state_z[max(0, c["origin"] - 1)]
-                origin_safe_z = max(safe_z, origin_z + 3.0)
+                origin_prev_idx = max(0, c["origin"] - 1)
+                origin_z = state_z[origin_prev_idx]
+                origin_max_z = state_max_z[origin_prev_idx]
+                origin_safe_z = max(safe_z, origin_z + 3.0, origin_max_z + 3.0)
 
                 insertions[c["origin"]].extend([
                     "; --- ChromaSave SPARKX i7 Chute Re-route ---\n",
@@ -1200,6 +1211,11 @@ def _run_optimizer(config, history_log_path, console_log_path):
             elif is_k2_cfs:
                 prev_idx = max(0, c["cut_index"] - 1)
                 cut_layer = line_layers[prev_idx]
+                cut_z = state_z[prev_idx]
+                cut_max_z = state_max_z[prev_idx]
+                cut_f = state_f[prev_idx]
+                needs_z_clearance = (cut_max_z > cut_z + 0.05)
+                clearance_z = cut_max_z + 1.0
                 t_num = c.get("t_idx", 0)
                 prev_t_num = c.get("prev_t_idx", 0)
 
@@ -1212,20 +1228,41 @@ def _run_optimizer(config, history_log_path, console_log_path):
                 ret_param = f" RETRACT_BEFORE_CUT={ret_sav:.2f}" if ret_sav > 0.0 else ""
                 k2_cut_cmds = [
                     "; --- ChromaSave K2 CFS Early-Cut ---\n",
-                    f"SMARTPURGE_K2_CUT NEXT_EXTRUDER={t_num}{ret_param}\n",
                 ]
+                if needs_z_clearance:
+                    k2_cut_cmds.append(f"G1 Z{clearance_z:.3f} F1200 ; ChromaSave No-Sparse-Layers Z-clearance\n")
+                k2_cut_cmds.append(
+                    f"SMARTPURGE_K2_CUT NEXT_EXTRUDER={t_num}{ret_param}\n",
+                )
                 if restore_temp > 0:
                     k2_cut_cmds.append(f"M104 S{restore_temp:.0f}\n")
+                if needs_z_clearance:
+                    k2_cut_cmds.append(f"G1 Z{cut_z:.3f} F1200 ; ChromaSave Restore Tower Z\n")
+                    if cut_f > 0:
+                        k2_cut_cmds.append(f"G1 F{cut_f:.1f}\n")
                 k2_cut_cmds.append("; -----------------------------------\n")
                 insertions[c["cut_index"]].extend(k2_cut_cmds)
 
             else:
+                prev_idx = max(0, c["cut_index"] - 1)
+                cut_z = state_z[prev_idx]
+                cut_max_z = state_max_z[prev_idx]
+                cut_f = state_f[prev_idx]
+                needs_z_clearance = (cut_max_z > cut_z + 0.05)
+                clearance_z = cut_max_z + 1.0
+
                 klipper_block = []
+                if needs_z_clearance:
+                    klipper_block.append(f"G1 Z{clearance_z:.3f} F1200 ; ChromaSave No-Sparse-Layers Z-clearance\n")
                 for b_line in block:
                     if ret_sav > 0.0 and re_filament_change.search(b_line):
                         klipper_block.append(append_retract_param(b_line, ret_sav))
                     else:
                         klipper_block.append(b_line)
+                if needs_z_clearance:
+                    klipper_block.append(f"G1 Z{cut_z:.3f} F1200 ; ChromaSave Restore Tower Z\n")
+                    if cut_f > 0:
+                        klipper_block.append(f"G1 F{cut_f:.1f}\n")
                 insertions[c["cut_index"]].extend(klipper_block)
 
             for k in range(c["origin"], c["end_move"] + 1):

@@ -1,29 +1,30 @@
 <div align="center">
   <img src="assets/logo_chromasave.jpeg" width="800" alt="ChromaSave Logo">
 
-  ![Version](https://img.shields.io/badge/version-1.2.3-brightgreen.svg)
+  ![Version](https://img.shields.io/badge/version-1.2.4-brightgreen.svg)
   ![License](https://img.shields.io/badge/license-GNU%20AGPLv3-green.svg)
   ![Platform](https://img.shields.io/badge/platform-OrcaSlicer%20%7C%20Klipper%20%7C%20Creality%20CFS%20%7C%20SPARKX%20%7C%20Bambu%20Lab-orange.svg)
 </div>
 
 Slash multi-color purge waste via Early-Cut & Dynamic Pre-Cut Retraction. ChromaSave optimizes color transitions in OrcaSlicer for single-nozzle multi-color 3D printers (Klipper, Creality K2 / Hi / K1 CFS Series, Creality SPARKX i7 & Bambu Lab), consuming residual melt-zone filament inside hidden zones before purging to maximize material savings without compromising print quality.
 
-# ChromaSave (v1.2.3)
+# ChromaSave (v1.2.4)
 
-**ChromaSave** is an open-source **OrcaSlicer** post-processing plugin and CLI tool designed to minimize multi-color purge waste on single-head multi-color 3D printers—including **Klipper** systems (such as CoPrint3D ChromaSet / KCM-Set with ChromaHead), **Creality K2 Series & Hi** (`K2 Plus`, `K2`, `K2 Pro`, `Creality Hi` with CFS), **Creality K1 Series CFS** (`K1 Max`, `K1`, `K1 SE`, `K1C` with CFS-C), **Creality SPARKX i7**, and **Bambu Lab** printers (A1, A1 Mini, P1P, P1S, X1C).
+**ChromaSave** is an open-source **OrcaSlicer** post-processing plugin and CLI tool designed to minimize multi-color purge waste on single-head multi-color 3D printers—including **Klipper** systems (such as CoPrint3D ChromaSet / KCM-Set with ChromaHead and custom CoreXY/bed-slinger mods), **Creality K2 Series & Hi** (`K2 Plus`, `K2`, `K2 Pro`, `Creality Hi` with CFS), **Creality K1 Series CFS** (`K1 Max`, `K1`, `K1 SE`, `K1C` with CFS-C), **Creality SPARKX i7**, and **Bambu Lab** printers (A1, A1 Mini, P1P, P1S, X1C).
 
-## What's New in v1.2.3
+## What's New in v1.2.4
 
-* **Single-Trip Chute Handoff (`STAY_IN_CHUTE=1`):** Eliminates redundant double chute travels and unpurged prime blobs over the part whenever Early-Cut is omitted on **Klipper** (`SmartPurge.cfg`), **Creality K2 / Hi CFS** (`SmartPurge_K2.cfg`), and **Creality K1 CFS** (`SmartPurge_K1_CFS.cfg`).
-* **Full Fan & Z-State Persistence:** Preserves `aux_fan` (Klipper), `fan0`/`fan2` (K2/Hi CFS), and print Z height (`saved_z` on K1 CFS) across the cut-to-purge handoff with built-in skip-purge failsafes and 100% backward compatibility.
+* **OrcaSlicer "No Sparse Layers" Support:** Real-time `max_z` tracking lets you keep **Prime tower** enabled as a Safety Zone even when the tower is physically lower than the printed model—automatically lifting Z above the part before Early-Cut travels and restoring the exact tower Z and feedrate afterward across Klipper, Creality CFS, SPARKX i7, and Bambu Lab.
+* **Universal 3-Axis `SmartPurge.cfg` (Klipper):** Supports both gantry-mounted chutes (X-only) and fixed 3-axis chutes/brushes (bed or frame mounted) with collision-free 3-step returns (`Z -> XY -> Z`), decoupled brush coordinates (`X`/`Y` wiping axis, pass count), and toggleable load/unload oscillation (`load_wiggle`).
+* **Creality K1 CFS Slot Mapping Parity:** Added configurable `variable_tnn_map` to `SmartPurge_K1_CFS.cfg` matching `SmartPurge_K2.cfg`.
 
-*(See [CHANGELOG.md](./CHANGELOG.md) for v1.2.2 and earlier release notes.)*
+*(See [CHANGELOG.md](./CHANGELOG.md) for v1.2.3 and earlier release notes.)*
 
 ## Platform Support & Maturity
 
-| Platform / Feature | Status in `v1.2.3` |
+| Platform / Feature | Status in `v1.2.4` |
 | :--- | :--- |
-| **Klipper** (*Early-Cut* + *Dynamic Pre-Cut Retraction* + `SmartPurge.cfg`) | **Stable** *(Physically validated)* |
+| **Klipper** (*Early-Cut* + *Dynamic Pre-Cut Retraction* + Universal `SmartPurge.cfg`) | **Stable** *(Physically validated)* |
 | **OrcaSlicer HTML Config UI & Passive `DualLogger`** | **Stable** |
 | **Creality K2 Series & Hi** — K2 Plus / K2 / K2 Pro / Hi (CFS) (`SmartPurge_K2.cfg`) | **Beta** *(G-code verified; community physical testing)* |
 | **Creality K1 Series** — K1 Max / K1 / K1 SE (CFS-C) (`SmartPurge_K1_CFS.cfg`) | **Beta** *(G-code verified; community physical testing)* |
@@ -49,12 +50,12 @@ After every cut, a filament plug remains between the cutter blade and the nozzle
   <img src="assets/chromasave_functionality.jpg" width="800" alt="ChromaSave Functionality Diagram">
 </p>
 
-*Complementary to OrcaSlicer's built-in "Flush into objects' infill / support / object" options.*
+*Complementary to OrcaSlicer's built-in "Flush into objects' infill / support / object" and "No sparse layers" options.*
 
 ## 🛠️ Installation & Configuration (OrcaSlicer)
 
 * **Prerequisites:** OrcaSlicer v2.5.0+ and a supported single-nozzle multi-color printer. Enabling **Prime Tower** (`Process -> Others -> Prime tower`) is recommended for transition stability.
-1. Install and activate **ChromaSave** directly from **OrcaCloud**, or load `chromasave-1.2.3-py3-none-any.whl` from [Releases](https://github.com/deathstroke-co/ChromaSave/releases) in the OrcaSlicer **Plugins** manager.
+1. Install and activate **ChromaSave** directly from **OrcaCloud**, or load `chromasave-1.2.4-py3-none-any.whl` from [Releases](https://github.com/deathstroke-co/ChromaSave/releases) in the OrcaSlicer **Plugins** manager.
 2. Go to **Process -> Others -> Slicing Pipeline Plugin**, add **ChromaSave**, and click **Configure**.
 3. Select your printer preset, adjust thresholds and **Safety Zones**, and click **Save Configuration**:
 
@@ -77,15 +78,15 @@ After every cut, a filament plug remains between the cutter blade and the nozzle
 | **Min Saving / Skip Purge** | `3.0 / 2.0 mm` | Minimum Early-Cut recovery required (`min_saving`) and residual chute purge threshold skipped (`skip_purge`). |
 | **Purge Target (`purge_target`)** | `hybrid` | `hybrid` discounts prime tower extrusion from chute purge; `bucket_only` sends all residual purge to the chute. |
 | **Dynamic Pre-Cut Retraction** | `false` | Retracts filament before cutting to recover the remaining gap up to `TARGET` (capped by `max_pre_cut_retract`, default `18.0 mm`, `12.0 mm` for K1 CFS). |
-| **Retraction Search / Safety Zones** | `true` | Locks cuts onto existing retractions/Z-hops (`sre`/`rem`) and restricts cuts to checked internal zones (`aipc`). |
+| **Retraction Search / Safety Zones** | `true` | Locks cuts onto existing retractions/Z-hops (`sre`/`rem`) and restricts cuts to checked internal zones (`aipc`). Compatible with *No sparse layers*. |
 
 ## 🚀 Klipper Setup (Stable)
 
-1. Copy [SmartPurge.cfg](./klipper_configs/) into `~/printer_data/config/`, configure your purge/wipe coordinates (`variable_purge_x`, `variable_purge_y`, `variable_wipe_dist`) and optional hardware (`pulse_cool_fan`, `filament_sensor`, `aux_fan`), and include it in `printer.cfg`:
+1. Copy [SmartPurge.cfg](./klipper_configs/) into `~/printer_data/config/`, configure the variables in `[gcode_macro PURGE_IN_TRASH]` according to your printer hardware (see table below), and include it in `printer.cfg`:
    ```ini
    [include SmartPurge.cfg]
    ```
-   *(Comment out stock `FILAMENT_CHANGE` in `cp_macro.cfg` if using the optimized macro.)*
+   *(Comment out stock `FILAMENT_CHANGE` in `cp_macro.cfg` if using the optimized macro. If your printer does not already define `FILAMENT_CUT`, uncomment and adjust the template at the bottom of `SmartPurge.cfg`.)*
 2. **OrcaSlicer Filament Start G-code:**
    ```gcode
    ; Filament gcode
@@ -98,6 +99,24 @@ After every cut, a filament plug remains between the cutter blade and the nozzle
    FILAMENT_CHANGE LAYER_NUM=[layer_num] NEXT_EXTRUDER=[next_extruder] MATERIAL=[filament_type]
    ```
 
+### Configuring `SmartPurge.cfg` for Your Hardware
+
+Use `-999` to ignore an axis (default gantry behavior) or set real coordinates for fixed 3-axis chutes/brushes:
+
+| Variable | Default | Gantry Chute (e.g., Ender 3 X-axis mod) | Fixed 3-Axis Chute / Brush (e.g., CoreXY / Voron) |
+| :--- | :--- | :--- | :--- |
+| `purge_x` | `-17` | Real X coordinate over your chute. | Real X coordinate over your chute. |
+| `purge_y` | `-999` | Keep `-999` (no Y move needed). | Set real Y coordinate of the chute. |
+| `purge_z` | `-999` | Keep `-999` (chute moves up with gantry). | Set real Z height (`>= 0`) of the fixed chute. |
+| `wipe_x` / `wipe_y` / `wipe_z` | `-999` | Keep `-999` (brush aligned with `purge_x`). | Set brush start coords (`-999` inherits from `purge_*`). |
+| `wipe_axis` | `"X"` | `"X"` | `"X"` or `"Y"` depending on brush orientation. |
+| `wipe_dist` | `20` | Stroke length in mm (negative to reverse). | Stroke length in mm (negative to reverse). |
+| `wipe_count` | `1` | Back-and-forth brush passes (`1`–`3`). | Back-and-forth brush passes (`1`–`3`). |
+| `load_wiggle` | `1` | `1` (X oscillation during unload/load). | `0` (static unload/load inside enclosed chutes). |
+| `z_hop` / `travel_speed` / `z_speed` | `3.0` / `12000` / `2100` | Safety Z lift (mm) and travel speeds (mm/min). | Adjust `z_speed` and `z_hop` for your Z kinematics. |
+| `pulse_cool_fan` / `pulse_cool_ms` | `255` / `2000` | Post-purge cooling blast (PWM 0–255 / ms). | Same (helps snap purge cleanly on the brush). |
+| `filament_sensor` / `aux_fan` | `"filament_sensor"` / `""` | Sensor to pause during cut; optional `[fan_generic]`. | Leave `""` to disable either integration. |
+
 <p align="center">
   <img src="assets/report_v2.png" width="800" alt="ChromaSave Report">
 </p>
@@ -106,8 +125,9 @@ After every cut, a filament plug remains between the cutter blade and the nozzle
 
 ChromaSave auto-detects Creality CFS G-code (`K2_CFS` for K2 Plus/K2/K2 Pro, `CREALITY_HI` for Creality Hi, `K1_CFS` for K1 Max/K1/K1 SE CFS-C) and orchestrates Early-Cut and dynamic chute purging via Klipper macros:
 1. Copy [SmartPurge_K2.cfg](./klipper_configs/) (K2 Series & Creality Hi) or [SmartPurge_K1_CFS.cfg](./klipper_configs/) (K1 CFS) into your Klipper config directory and add the corresponding `[include ...]` line to `printer.cfg`.
-2. Select your preset in the UI, set `sm` to `10–15 mm`, and choose `hybrid` or `bucket_only`.
-3. Optionally enable `Dynamic Pre-Cut Retraction` (`max_pre_cut_retract`: `18.0 mm` for K2/Hi, `12.0 mm` for K1 CFS). **Creality Hi users:** keep `retract_len_before_cut: 0` in stock `box.cfg` to avoid double-retraction.
+2. Verify `variable_tnn_map` matches your CFS spool slot order (`T0 -> T1A`, etc.).
+3. Select your preset in the UI, set `sm` to `10–15 mm`, and choose `hybrid` or `bucket_only`.
+4. Optionally enable `Dynamic Pre-Cut Retraction` (`max_pre_cut_retract`: `18.0 mm` for K2/Hi, `12.0 mm` for K1 CFS). **Creality Hi users:** keep `retract_len_before_cut: 0` in stock `box.cfg` to avoid double-retraction.
 
 ## 🔬 Creality SPARKX i7 & Bambu Lab Setup (Beta)
 
