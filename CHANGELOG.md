@@ -1,22 +1,23 @@
-## [1.2.4] - 2026-12-06
+## [1.2.4] - 2026-12-20
 
-ChromaSave **v1.2.4** adds full kinematic compatibility with OrcaSlicer's **"No sparse layers"** prime tower mode, upgrades **Klipper `SmartPurge.cfg`** to a universal gantry + 3-axis architecture, and brings configurable CFS slot mapping parity to **Creality K1 CFS**.
+ChromaSave **v1.2.4** adds full kinematic compatibility with OrcaSlicer's **"No sparse layers"** prime tower mode via native `SAFE_Z` handoff, upgrades **Klipper `SmartPurge.cfg`** to a universal gantry + 3-axis architecture, and brings `SAFE_Z` and configurable CFS slot mapping parity to **Creality K2 / Hi / K1 CFS**.
 
 ### Added
-- **OrcaSlicer "No Sparse Layers" Compatibility (`core_engine.py`):**
+- **OrcaSlicer "No Sparse Layers" Compatibility (`core_engine.py` + Klipper / CFS Macros):**
   - Added real-time `state_max_z` tracking during G-code preprocessing (updated strictly on positive extrusion `delta_e > 0.0` outside `Toolchange` blocks) so `Prime tower` remains safely selectable as a Safety Zone even when the tower sits physically lower than the printed model.
-  - **Klipper & Creality K2 / Hi / K1 CFS:** Automatically wraps Early-Cut insertions inside a lower prime tower (`cut_max_z > cut_z + 0.05`) with a vertical Z-clearance lift (`G1 Z{cut_max_z + 1.0} F1200`) before the toolchange macro, followed by exact tower Z restoration (`G1 Z{cut_z} F1200`) and feedrate recovery (`G1 F{cut_f}`). Works with zero macro changes and leaves standard prints untouched.
+  - **Klipper & Creality K2 / Hi / K1 CFS (`SAFE_Z`):** Passes `SAFE_Z={cut_max_z + 1.0}` directly to `FILAMENT_CHANGE` and `SMARTPURGE_K2_CUT` when an Early-Cut lands inside a lower prime tower (`cut_max_z > cut_z + 0.05`). Macros lift to `SAFE_Z` for collision-free travel and descend to the exact tower `ret_z` *before* re-pressurizing, eliminating mid-air priming/oozing over the prime tower.
   - **Bambu Lab & Creality SPARKX i7:** Updated `safe_z` (`max(cut_z, cut_max_z) + 3.0`) and `origin_safe_z` (`max(safe_z, origin_z + 3.0, origin_max_z + 3.0)`) to prevent nozzle collisions when traveling from a lower prime tower to the cutter or chute.
 - **Universal 3-Axis Klipper Support (`SmartPurge.cfg`):**
   - Supports both **gantry-mounted chutes** (X-only, default behavior) and **fixed 3-axis chutes/brushes** (bed or frame mounted, e.g., CoreXY / Voron) using `-999` as a sentinel value for optional `purge_y` and `purge_z`.
   - **Collision-Free 3-Step Return:** Replaced diagonal `RESTORE_GCODE_STATE MOVE=1` returns with explicit vertical-first sequencing (`Z` up clamped to `axis_maximum.z` → `XY` travel → `Z` down → `RESTORE_GCODE_STATE MOVE=0`), persisting `saved_x`, `saved_y`, and `saved_z` across `STAY_IN_CHUTE=1` handoffs.
   - **Decoupled Wiping Brush (`WIPING_CYCLE`):** Added `wipe_x`, `wipe_y`, `wipe_z` (`-999` inherits from `purge_*`), `wipe_axis` (`"X"` or `"Y"`), signed `wipe_dist`, and `wipe_count`, plus explicit return-to-chute moves after `FILAMENT_CUT` and between multi-chunk purge pulses.
   - **Configurable Motion & Loading:** Added `travel_speed`, `z_speed`, and `load_wiggle` (`1` = X oscillation during unload/load for gantry setups; `0` = static unload/load over chute for enclosed/CoreXY chutes).
-- **Creality K1 CFS Slot Mapping Parity (`SmartPurge_K1_CFS.cfg`):**
+- **Creality K2 / Hi & K1 CFS Parity (`SmartPurge_K2.cfg` & `SmartPurge_K1_CFS.cfg`):**
+  - Added `SAFE_Z` parameter support and collision-free 3-step return to `SMARTPURGE_K2_CUT` in both configs.
   - Added configurable `variable_tnn_map` in `_SMARTPURGE_K1_CONFIG` and optional `params.TNN` override in `SMARTPURGE_K2_FLUSH`, matching `SmartPurge_K2.cfg`.
 
 ### Compatibility
-- **100% Backward Compatible:** Default values in `SmartPurge.cfg` preserve gantry-mounted X-only behavior out of the box, and standard prints without *No sparse layers* produce identical G-code output.
+- **100% Backward Compatible:** `SAFE_Z` defaults to `0.0` across all Klipper and Creality CFS macros, default values in `SmartPurge.cfg` preserve gantry-mounted X-only behavior out of the box, and standard prints without *No sparse layers* produce identical G-code output.
 
 ---
 
