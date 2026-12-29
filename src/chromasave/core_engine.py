@@ -133,6 +133,7 @@ def _run_optimizer(config, history_log_path, console_log_path):
     AVOID_IN_PIECE_CUT = getattr(config, 'aipc', True)
     PURGE_TARGET = getattr(config, 'purge_target', 'hybrid').strip().lower()
     MIN_SAVING_THRESHOLD = getattr(config, 'min_saving', 3.0)
+    POST_CUT_BUFFER_MM = float(getattr(config, 'post_cut_buffer', 5.0))
     ENABLE_PRE_CUT_RETRACT = bool(getattr(config, 'pre_cut_retract', False))
     MAX_PRE_CUT_RETRACT = float(getattr(config, 'max_pre_cut_retract', 18.0))
     
@@ -769,6 +770,7 @@ def _run_optimizer(config, history_log_path, console_log_path):
             c["status_tag"] = "[OMITTED: INIT]"
         else:
             e_acumulated = 0.0
+            safe_zone_run_e = 0.0
             candidate_index = c["origin"]
             candidate_saving = 0.0
             break_flag = "Unknown"
@@ -819,17 +821,24 @@ def _run_optimizer(config, history_log_path, console_log_path):
                 
                 current_type = line_types[idx]
                 is_safe_zone = True
-                
+
                 if AVOID_IN_PIECE_CUT:
                     is_safe_zone = any((z in current_type and state) for z, state in SAFETY_ZONES.items())
-                    
+
+                # Reset post-cut re-pressurization buffer at unsafe zones or tower boundaries
+                if not is_safe_zone or "; CP TOOLCHANGE END" in line or "; WIPE_TOWER_END" in line:
+                    safe_zone_run_e = 0.0
+                else:
+                    safe_zone_run_e += line_extrusions[idx]
+
                 # Only register candidate on lines with real extrusion (or valid retraction)
+                # AND enough remaining safe extrusion ahead to re-pressurize the nozzle
                 is_retract_line = (
                     SEARCH_RETRACTIONS
                     and (("G1" in line and "E-" in line) or "G10" in line)
                     and re_retraction.search(line)
                 )
-                if is_safe_zone and e_acumulated > 0.0 and (line_extrusions[idx] > 0.0 or is_retract_line):
+                if (is_safe_zone and e_acumulated > 0.0 and safe_zone_run_e >= POST_CUT_BUFFER_MM and (line_extrusions[idx] > 0.0 or is_retract_line)):
                     if is_native_gcode_tc and idx > 0:
                         px, py = state_x[idx - 1], state_y[idx - 1]
                         if (px == 0.0 and py == 0.0) or px < 0.0 or px > bed_max_xy or py < 0.0 or py > bed_max_xy:
@@ -857,7 +866,10 @@ def _run_optimizer(config, history_log_path, console_log_path):
             while moved and candidate_index < c["origin"]:
                 moved = False
                 for r_start, r_end in unbreakable_ranges:
-                    if is_native_gcode_tc and "; CP TOOLCHANGE WIPE" in lines[r_start] and SAFETY_ZONES.get("Prime tower", True):
+                    if (
+                        ("; CP TOOLCHANGE WIPE" in lines[r_start] or "; CP EMPTY GRID START" in lines[r_start])
+                        and SAFETY_ZONES.get("Prime tower", True)
+                    ):
                         continue
                     if r_start <= candidate_index <= r_end:
                         candidate_index = r_end + 1
