@@ -52,6 +52,8 @@ After every cut, a filament plug remains between the cutter blade and the nozzle
 
 *Complementary to OrcaSlicer's built-in "Flush into objects' infill / support / object" and "No sparse layers" options.*
 
+**Post-Cut Re-Pressurization Buffer:** Automatically reserves `5.0 mm` of continuous safe-zone extrusion after every Early-Cut (inside the `Prime tower` or active internal safety zones), ensuring the nozzle fully recovers pressure before traveling to the part or printing external perimeters (`Outer wall`).
+
 ## 🛠️ Installation & Configuration (OrcaSlicer)
 
 * **Prerequisites:** OrcaSlicer v2.5.0+ and a supported single-nozzle multi-color printer. Enabling **Prime Tower** (`Process -> Others -> Prime tower`) is recommended for transition stability.

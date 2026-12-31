@@ -16,6 +16,11 @@ ChromaSave **v1.2.4** adds full kinematic compatibility with OrcaSlicer's **"No 
   - Added `SAFE_Z` parameter support and collision-free 3-step return to `SMARTPURGE_K2_CUT` in both configs.
   - Added configurable `variable_tnn_map` in `_SMARTPURGE_K1_CONFIG` and optional `params.TNN` override in `SMARTPURGE_K2_FLUSH`, matching `SmartPurge_K2.cfg`.
 
+### Fixed
+- **Post-Cut Re-Pressurization Buffer & In-Tower Cuts (`core_engine.py`):**
+  - Added a `5.0 mm` post-cut extrusion buffer (`POST_CUT_BUFFER_MM`) during backtracking across all supported ecosystems (**Klipper, Bambu Lab, and Creality CFS / SPARKX i7**), ensuring every Early-Cut leaves sufficient continuous safe-zone extrusion ahead to re-pressurize the nozzle before traveling to the model or starting an `Outer wall`.
+  - Extended the `Prime tower` protected-block exception (`; CP TOOLCHANGE WIPE` and `; CP EMPTY GRID START`) to **Klipper**, preventing `FILAMENT_CHANGE` from being pushed past `; CP TOOLCHANGE END` after tower priming had already finished.
+
 ### Compatibility
 - **100% Backward Compatible:** `SAFE_Z` defaults to `0.0` across all Klipper and Creality CFS macros, default values in `SmartPurge.cfg` preserve gantry-mounted X-only behavior out of the box, and standard prints without *No sparse layers* produce identical G-code output.
 
