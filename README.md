@@ -119,10 +119,6 @@ Use `-999` to ignore an axis (default gantry behavior) or set real coordinates f
 | `pulse_cool_fan` / `pulse_cool_ms` | `255` / `2000` | Post-purge cooling blast (PWM 0–255 / ms). | Same (helps snap purge cleanly on the brush). |
 | `filament_sensor` / `aux_fan` | `"filament_sensor"` / `""` | Sensor to pause during cut; optional `[fan_generic]`. | Leave `""` to disable either integration. |
 
-<p align="center">
-  <img src="assets/report_v2.png" width="800" alt="ChromaSave Report">
-</p>
-
 ## 🔬 Creality CFS Setup — K2 Series, Hi & K1 CFS (Beta)
 
 ChromaSave auto-detects Creality CFS G-code (`K2_CFS` for K2 Plus/K2/K2 Pro, `CREALITY_HI` for Creality Hi, `K1_CFS` for K1 Max/K1/K1 SE CFS-C) and orchestrates Early-Cut and dynamic chute purging via Klipper macros:
