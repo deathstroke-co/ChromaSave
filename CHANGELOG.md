@@ -1,4 +1,4 @@
-## [1.2.4] - 2026-12-20
+## [1.2.4] - 2027-01-01
 
 ChromaSave **v1.2.4** adds full kinematic compatibility with OrcaSlicer's **"No sparse layers"** prime tower mode via native `SAFE_Z` handoff, upgrades **Klipper `SmartPurge.cfg`** to a universal gantry + 3-axis architecture, and brings `SAFE_Z` and configurable CFS slot mapping parity to **Creality K2 / Hi / K1 CFS**.
 
